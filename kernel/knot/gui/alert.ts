@@ -10,13 +10,13 @@
 
 import { Widget } from 'cc';
 
-import { GuiAlertApi } from './alert.typings';
+import { GuiAlertApi, GuiAlertOptions } from './alert.typings';
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 紧急模态弹窗层结点 */
-export class GuiAlert extends GuiLayerApsect implements GuiAlertApi {
+export class GuiAlert extends GuiLayerApsect<GuiAlertOptions> implements GuiAlertApi {
   // public
 
   public override get trait(): string {

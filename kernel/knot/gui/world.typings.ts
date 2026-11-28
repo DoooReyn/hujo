@@ -8,10 +8,11 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { GuiApsectApi, GuiApsectOptions } from './aspect.typings';
+import { KnotOptions } from '../../core/knot';
+import { GuiApsectApi } from './aspect.typings';
 
 /** 世界层配置 */
-export interface GuiWorldOptions extends GuiApsectOptions {}
+export interface GuiWorldOptions extends KnotOptions {}
 
 /** 世界层接口 */
-export interface GuiWorldApi extends GuiApsectApi {}
+export interface GuiWorldApi extends GuiApsectApi<GuiWorldOptions> {}

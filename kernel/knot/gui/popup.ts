@@ -11,11 +11,11 @@ import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiPopupApi } from './popup.typings';
+import { GuiPopupApi, GuiPopupOptions } from './popup.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 非模态弹窗层结点 */
-export class GuiPopup extends GuiLayerApsect implements GuiPopupApi {
+export class GuiPopup extends GuiLayerApsect<GuiPopupOptions> implements GuiPopupApi {
   // public
 
   public override get trait(): string {

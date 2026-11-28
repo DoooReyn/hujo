@@ -12,11 +12,11 @@ import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiMenuApi } from './menu.typings';
+import { GuiMenuApi, GuiMenuOptions } from './menu.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 主菜单层结点 */
-export class GuiMenu extends GuiLayerApsect implements GuiMenuApi {
+export class GuiMenu extends GuiLayerApsect<GuiMenuOptions> implements GuiMenuApi {
   // public
 
   public override get trait(): string {

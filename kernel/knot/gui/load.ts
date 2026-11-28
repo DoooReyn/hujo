@@ -12,11 +12,11 @@ import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiLoadApi } from './load.typings';
+import { GuiLoadApi, GuiLoadOptions } from './load.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 加载层结点 */
-export class GuiLoad extends GuiLayerApsect implements GuiLoadApi {
+export class GuiLoad extends GuiLayerApsect<GuiLoadOptions> implements GuiLoadApi {
   // public
 
   public override get trait(): string {

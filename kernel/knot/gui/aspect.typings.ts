@@ -12,11 +12,8 @@ import { KnotApi, KnotOptions } from '../../core/knot';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
-/** 视图层切片配置 */
-export interface GuiApsectOptions extends KnotOptions {}
-
 /** 视图层切片接口 */
-export interface GuiApsectApi extends KnotApi<GuiApsectOptions> {
+export interface GuiApsectApi<Options extends KnotOptions> extends KnotApi<Options> {
   /** 指定资产标识的视图是否已打开 */
   isOpen(uri: CargoGuiURI): boolean;
   /**

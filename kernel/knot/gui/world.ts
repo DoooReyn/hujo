@@ -11,10 +11,10 @@
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
-import { GuiWorldApi } from './world.typings';
+import { GuiWorldApi, GuiWorldOptions } from './world.typings';
 
 /** 世界层结点 */
-export class GuiWorld extends GuiLayerApsect implements GuiWorldApi {
+export class GuiWorld extends GuiLayerApsect<GuiWorldOptions> implements GuiWorldApi {
   // public
 
   public override get trait(): string {

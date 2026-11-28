@@ -11,11 +11,14 @@ import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiTransitionApi } from './transition.typings';
+import { GuiTransitionApi, GuiTransitionOptions } from './transition.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 场景过渡层结点 */
-export class GuiTransition extends GuiLayerApsect implements GuiTransitionApi {
+export class GuiTransition
+  extends GuiLayerApsect<GuiTransitionOptions>
+  implements GuiTransitionApi
+{
   // public
 
   public override get trait(): string {

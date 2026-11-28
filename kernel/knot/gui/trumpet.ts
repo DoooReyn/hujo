@@ -9,11 +9,11 @@
  *******************************************/
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiTrumpetApi } from './trumpet.typings';
+import { GuiTrumpetApi, GuiTrumpetOptions } from './trumpet.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 全服通告层结点 */
-export class GuiTrumpet extends GuiLayerApsect implements GuiTrumpetApi {
+export class GuiTrumpet extends GuiLayerApsect<GuiTrumpetOptions> implements GuiTrumpetApi {
   // public
 
   public override get trait(): string {

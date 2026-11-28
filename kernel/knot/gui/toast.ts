@@ -9,11 +9,11 @@
  *******************************************/
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiToastApi } from './toast.typings';
+import { GuiToastApi, GuiToastOptions } from './toast.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 消息提示层结点 */
-export class GuiToast extends GuiLayerApsect implements GuiToastApi {
+export class GuiToast extends GuiLayerApsect<GuiToastOptions> implements GuiToastApi {
   // public
 
   public override get trait(): string {

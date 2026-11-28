@@ -11,11 +11,11 @@ import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
-import { GuiScreenApi } from './screen.typings';
+import { GuiScreenApi, GuiScreenOptions } from './screen.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 全屏窗口层结点 */
-export class GuiScreen extends GuiLayerApsect implements GuiScreenApi {
+export class GuiScreen extends GuiLayerApsect<GuiScreenOptions> implements GuiScreenApi {
   // public
 
   public override get trait(): string {

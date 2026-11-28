@@ -11,12 +11,12 @@
 import { Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
-import { GuiDialogApi } from './dialog.typings';
+import { GuiDialogApi, GuiDialogOptions } from './dialog.typings';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 普通模态弹窗层结点 */
-export class GuiDialog extends GuiLayerApsect implements GuiDialogApi {
+export class GuiDialog extends GuiLayerApsect<GuiDialogOptions> implements GuiDialogApi {
   // public
 
   public override get trait(): string {

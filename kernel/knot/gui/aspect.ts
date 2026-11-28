@@ -10,15 +10,18 @@
 
 import { Layers, Node, UITransform } from 'cc';
 
-import { Knot } from '../../core/knot';
+import { Knot, KnotOptions } from '../../core/knot';
 import { SetProperty } from '../../skill/dict';
 import { LauncherApi } from '../launcher/launcher.typings';
-import { GuiApsectApi, GuiApsectOptions } from './aspect.typings';
+import { GuiApsectApi } from './aspect.typings';
 import { CargoGuiURI, GuiApi, GuiLayer } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
 /** 视图层切片结点 */
-export abstract class GuiLayerApsect extends Knot<GuiApsectOptions> implements GuiApsectApi {
+export abstract class GuiLayerApsect<Options extends KnotOptions>
+  extends Knot<Options>
+  implements GuiApsectApi<Options>
+{
   // public
 
   declare public readonly launcher: LauncherApi;
@@ -113,12 +116,18 @@ export abstract class GuiLayerApsect extends Knot<GuiApsectOptions> implements G
     return Promise.resolve(true);
   }
 
-  protected _detach(): Promise<boolean> {
+  protected async _detach(): Promise<boolean> {
+    await this.closeAll();
+    this._onDidDetach();
+    this._root.destroy();
     return Promise.resolve(true);
   }
 
   /** 视图层级就绪回调 */
   protected _onDidAttach() {}
+
+  /** 视图层级销毁回调 */
+  protected _onDidDetach() {}
 
   /** 视图打开回调（进入前） */
   protected _onDidOpenBegan(view: GuiViewApi): Promise<void> {
