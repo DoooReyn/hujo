@@ -111,6 +111,7 @@ export * from './skill/literal';
 export * from './skill/lzstring';
 export * from './skill/md5';
 export * from './skill/might';
+export * from './skill/nood';
 export * from './skill/regexp';
 export * from './skill/watch';
 export * from './skill/web';
