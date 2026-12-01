@@ -2,6 +2,7 @@ import { js, Button, Component, Constructor, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
+import { QuickBindClicker, QuickUnbindAllClickers, QuickUnbindClicker } from '../../skill/nood';
 import { Gui } from './gui';
 import { CargoGuiURI, GuiApi, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
 import { GuiViewApi } from './view.typings';
@@ -75,22 +76,18 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
    * @param code 代码
    */
   public bindClicker(btn: Button | Node, code: string) {
-    if (btn instanceof Button) {
-      btn.node.on(Button.EventType.CLICK, () => this._presenter.onClick(code), this);
-    } else {
-      btn.on(Node.EventType.TOUCH_END, () => this._presenter.onClick(code), this);
-    }
+    QuickBindClicker(btn, code, this._presenter.onClick, this, code);
   }
 
   /**
    * 解绑按钮事件
    * @param btn 按钮
    */
-  public unbindClicker(btn: Button | Node) {
-    if (btn instanceof Button) {
-      btn.node.targetOff(this);
+  public unbindClicker(btn: Button | Node, code?: string) {
+    if (code) {
+      QuickUnbindClicker(btn, code);
     } else {
-      btn.targetOff(this);
+      QuickUnbindAllClickers(btn);
     }
   }
 
