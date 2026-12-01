@@ -12,6 +12,7 @@ import {
   dragonBones,
   js,
   sp,
+  tween,
   AudioSource,
   BlockInputEvents,
   Button,
@@ -38,6 +39,7 @@ import {
   TiledTile,
   Toggle,
   ToggleContainer,
+  Tween,
   UITransform,
   VideoPlayer,
   WebView,
@@ -130,4 +132,222 @@ export function GetUiProps(node: Node): Partial<UiProps> {
     Object.defineProperty(node, 'props', { value: props });
   }
   return (<any>node).props!;
+}
+
+/** 点击回调接口 */
+export interface Clicker {
+  (...args: any[]): void;
+}
+
+/**
+ * 快捷绑定按钮点击回调
+ * @tip 同名回调将被覆盖
+ * @param btn 按钮
+ * @param alias 回调别名
+ * @param clicker 点击回调
+ * @param thisPtr 内部 this 指向
+ * @param args 入参
+ */
+export function QuickBindClicker(
+  btn: Button | Node,
+  alias: string,
+  clicker: Clicker,
+  thisPtr: unknown,
+  ...args: any[]
+) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = (target.__clickers__ ??= new Map());
+
+  if (clickers.has(alias)) {
+    // 自动解绑同名回调
+    QuickUnbindClicker(btn, alias);
+  }
+
+  const wrapper = function () {
+    if (typeof thisPtr === 'object') {
+      clicker.apply(thisPtr, args);
+    } else {
+      clicker(...args);
+    }
+  };
+  clickers.set(alias, wrapper);
+  target.on(Button.EventType.CLICK, wrapper);
+
+  if (!target.__auto_unbinder__) {
+    const unbinder = (target.__auto_unbinder__ = function () {
+      delete target.__auto_unbinder__;
+      QuickUnbindAllClickers(btn);
+    });
+    target.once(Node.EventType.NODE_DESTROYED, unbinder);
+  }
+}
+
+/**
+ * 快捷解绑按钮点击回调
+ * @param btn 按钮
+ * @param clicker 点击回调
+ */
+export function QuickUnbindClicker(btn: Button | Node, alias: string) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = target.__clickers__;
+  if (clickers && clickers.has(alias)) {
+    target.off(Button.EventType.CLICK, clickers.get(alias));
+    clickers.delete(alias);
+    if (clickers.size === 0) {
+      delete target.__clickers__;
+    }
+  }
+}
+
+/**
+ * 快捷解绑按钮所有的点击回调
+ * @param btn 按钮
+ */
+export function QuickUnbindAllClickers(btn: Button | Node) {
+  const target = (btn instanceof Button ? btn.node : btn) as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = target.__clickers__;
+  if (clickers) {
+    for (const alias in clickers) {
+      QuickUnbindClicker(target, alias);
+    }
+    delete target.__clickers__;
+  }
+}
+
+/**
+ * 快捷绑定节点的点击动作
+ * @param node 节点
+ * @param options 配置
+ */
+export function QuickBindPressAction(
+  node: Node,
+  options: {
+    /** 动作别名 */
+    alias: string;
+    /** 点击回调 */
+    clicker: Clicker;
+    /** 内部 this 指向 */
+    thisPtr: unknown;
+    /** 入参 */
+    args?: any[];
+    /** 动作持续间隔 */
+    duration?: number;
+    /** 缩放系数 */
+    zoom?: number;
+  },
+) {
+  options.zoom ??= 0.98;
+  options.duration ??= 0.1;
+
+  const { zoom, duration, alias, thisPtr, clicker, args } = options;
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = (target.__clickers__ ??= new Map());
+
+  if (clickers.has(`${alias}onStart`)) {
+    // 自动解绑同名回调
+    QuickUnbindPressAction(node, alias);
+  }
+
+  const scaleF = node.getScale();
+  const scaleT = node.getScale().multiplyScalar(zoom);
+  const onStart = function () {
+    Tween.stopAllByTag(777);
+    tween(node)
+      .tag(777)
+      .set({ scale: scaleF })
+      .to(duration, { scale: scaleT }, { easing: 'smooth' })
+      .start();
+  };
+  const onCancel = function () {
+    Tween.stopAllByTag(778);
+    tween(node).tag(778).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
+  };
+  const onEnded = function () {
+    Tween.stopAllByTag(778);
+    tween(node).tag(778).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
+    if (typeof thisPtr === 'object') {
+      if (Array.isArray(args)) {
+        clicker.apply(thisPtr, args);
+      } else {
+        clicker.apply(thisPtr);
+      }
+    } else {
+      if (Array.isArray(args)) {
+        clicker(...args);
+      } else {
+        clicker();
+      }
+    }
+  };
+
+  clickers.set(`${alias}#onStart`, onStart);
+  clickers.set(`${alias}#onCancel`, onCancel);
+  clickers.set(`${alias}#onEnded`, onEnded);
+  target.on(Node.EventType.TOUCH_START, onStart);
+  target.on(Node.EventType.TOUCH_CANCEL, onCancel);
+  target.on(Node.EventType.TOUCH_END, onEnded);
+
+  if (!target.__auto_unbinder__) {
+    const unbinder = (target.__auto_unbinder__ = function () {
+      delete target.__auto_unbinder__;
+      QuickUnbindAllPressActions(node);
+    });
+    target.once(Node.EventType.NODE_DESTROYED, unbinder);
+  }
+}
+
+/**
+ * 快捷解绑节点的点击动作
+ * @param node 节点
+ * @param alias 动作别名
+ */
+export function QuickUnbindPressAction(node: Node, alias: string) {
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = target.__clickers__;
+  if (clickers) {
+    if (clickers.has(`${alias}#onStart`)) {
+      target.off(Node.EventType.TOUCH_START, clickers.get(`${alias}#onStart`));
+      target.off(Node.EventType.TOUCH_CANCEL, clickers.get(`${alias}#onCancel`));
+      target.off(Node.EventType.TOUCH_END, clickers.get(`${alias}#onEnded`));
+      clickers.delete(`${alias}#onStart`);
+      clickers.delete(`${alias}#onCancel`);
+      clickers.delete(`${alias}#onEnded`);
+      if (clickers.size === 0) {
+        delete target.__clickers__;
+      }
+    }
+  }
+}
+
+/**
+ * 快捷解绑节点的所有点击动作
+ * @param node 节点
+ */
+export function QuickUnbindAllPressActions(node: Node) {
+  const target = node as Node & {
+    __auto_unbinder__?: Function;
+    __clickers__?: Map<string, Function>;
+  };
+  const clickers = target.__clickers__;
+  if (clickers) {
+    for (const alias in clickers) {
+      QuickUnbindPressAction(node, alias);
+    }
+    delete target.__clickers__;
+  }
 }
