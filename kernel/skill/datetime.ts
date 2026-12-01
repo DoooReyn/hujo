@@ -8,7 +8,7 @@
  * Copyright (c) 2026 archer0423
  *******************************************/
 
-import { sys } from 'cc';
+import { game, sys } from 'cc';
 
 /**
  * 可取消的防抖句柄
@@ -82,6 +82,15 @@ export const TIME = {
  */
 export function Now(): number {
   return sys.now();
+}
+
+/**
+ * 获取游戏时长（毫秒为单位，非本地时间）
+ * @warn 不基于客户端本地时钟，即使修改系统时间也可以正常运行；
+ * @returns
+ */
+export function PerfNow(): number {
+  return game.totalTime;
 }
 
 /**
