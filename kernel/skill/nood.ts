@@ -155,7 +155,7 @@ export function QuickBindClicker(
     /** 点击回调 */
     clicker: Clicker;
     /** 回调 this 指向 */
-    thisPtr: unknown;
+    thisPtr?: unknown;
     /** 入参 */
     args?: any[];
     /** 前置响应（不论校验结果都会先 clicker 执行） */
@@ -264,7 +264,7 @@ export function QuickBindPressAction(
     /** 点击回调 */
     clicker: Clicker;
     /** 回调 this 指向 */
-    thisPtr: unknown;
+    thisPtr?: unknown;
     /** 入参 */
     args?: any[];
     /** 动作持续间隔 */
@@ -396,4 +396,206 @@ export function QuickUnbindAllPressActions(node: Node) {
     }
     delete target.__clickers__;
   }
+}
+
+/** 按钮状态 */
+type State = 'active' | 'inactive' | 'disabled';
+
+/** 状态化按钮接口 */
+export interface StatefulWrapper {
+  /** 获取当前状态 */
+  getState: () => State;
+  /** 设置当前状态 */
+  setState: (s: State) => void;
+  /** 切换状态 */
+  nextState: () => void;
+  /** 移除状态（解除监听） */
+  removeState: () => void;
+  /** 当前是否处于指定状态 */
+  isState(s: State): boolean;
+  /** 索引 */
+  index: number;
+}
+
+/**
+ * 状态化按钮
+ * @param node 节点
+ * @param options 配置
+ * @returns
+ */
+export function Stateful(
+  node: Node,
+  options: {
+    /** 索引 */
+    index: number;
+    /** 初始状态 */
+    initialState?: State;
+    /** 状态切换回调 */
+    onStateChange?: (curr: State, prev?: State) => void;
+    /** 激活回调 */
+    onActive?: () => void;
+    /** 失活回调 */
+    onInactive?: () => void;
+    /** 禁用回调 */
+    onDisable?: () => void;
+    thisPtr?: unknown;
+    /** 前置响应（不论校验结果都会先 clicker 执行） */
+    onResponse?: () => void;
+    /** 前置校验 */
+    validate?: () => boolean;
+    /** 前置校验失败回调 */
+    onValidationFail?: Function;
+  },
+): StatefulWrapper {
+  const {
+    index,
+    thisPtr,
+    initialState,
+    onStateChange,
+    onActive,
+    onInactive,
+    onDisable,
+    onResponse,
+    validate,
+    onValidationFail,
+  } = options;
+  let state: State = initialState ?? 'inactive';
+
+  function call<F extends (...args: any[]) => void>(caller?: F, ...args: Parameters<F>) {
+    if (typeof caller === 'function') {
+      if (typeof thisPtr === 'object') {
+        caller.apply(thisPtr, args);
+      } else {
+        caller(...args);
+      }
+    }
+  }
+
+  function getState() {
+    return state;
+  }
+
+  function setState(s: State) {
+    if (state !== s) {
+      const prev = state;
+      state = s;
+      syncState(s, prev);
+    }
+  }
+
+  function isState(s: State) {
+    return state === s;
+  }
+
+  function syncState(curr: State, prev?: State) {
+    call(onStateChange, curr, prev);
+    switch (state) {
+      case 'active':
+        call(onActive);
+        break;
+      case 'inactive':
+        call(onInactive);
+        break;
+      case 'disabled':
+        call(onDisable);
+        break;
+    }
+  }
+
+  function nextState() {
+    switch (state) {
+      case 'active':
+        setState('inactive');
+        break;
+      case 'inactive':
+        setState('active');
+        break;
+      case 'disabled':
+        break;
+    }
+  }
+
+  function removeState() {
+    QuickUnbindClicker(node, 'stateful');
+  }
+
+  QuickBindPressAction(node, {
+    alias: 'stateful',
+    clicker: nextState,
+    thisPtr: undefined,
+    onResponse,
+    validate,
+    onValidationFail,
+  });
+
+  syncState(state);
+
+  return { getState, setState, nextState, removeState, isState, index };
+}
+
+/**
+ * 标签页
+ * @param items
+ * @param options
+ * @returns
+ */
+export function Tabbed(
+  items: StatefulWrapper[],
+  options: {
+    /** 激活的标签页 */
+    index: number;
+    thisPtr?: unknown;
+    onTabChanged: (curr: number, prev?: number) => void;
+  },
+) {
+  if (items.length === 0) {
+    throw '不存在标签页';
+  }
+
+  const mappings: Record<number, StatefulWrapper> = items.reduce(
+    (acc, curr) => (acc[curr.index] = curr),
+    Object.create(null),
+  );
+
+  const tabs = items.map((v) => v.index);
+  const compact = new Set(tabs).size;
+  if (compact < items.length) {
+    throw '请勿添加相同的标签索引';
+  }
+
+  const { index, onTabChanged, thisPtr } = options;
+  const head = items[0].index;
+  let tabIndex = index ? (mappings[index] ? index : head) : head;
+
+  function call<F extends (...args: any[]) => void>(fn?: F, ...args: Parameters<F>) {
+    if (typeof fn === 'function') {
+      if (typeof thisPtr === 'object') {
+        fn.apply(thisPtr, args);
+      } else {
+        fn(...args);
+      }
+    }
+  }
+
+  function getTabIndex() {
+    return tabIndex;
+  }
+
+  function setTabIndex(tab: number) {
+    if (tabIndex !== tab) {
+      changeTab(tab);
+    }
+  }
+
+  function changeTab(tab: number) {
+    if (mappings[tab] && !mappings[tab].isState('disabled')) {
+      const prev = tabIndex;
+      tabIndex = tab;
+      call(onTabChanged, tab, prev);
+    }
+  }
+
+  changeTab(tabIndex);
+
+  return { getTabIndex, setTabIndex };
 }
