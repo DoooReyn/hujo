@@ -158,6 +158,8 @@ export function QuickBindClicker(
     thisPtr: unknown;
     /** 入参 */
     args?: any[];
+    /** 前置响应（不论校验结果都会先 clicker 执行） */
+    onResponse?: Clicker;
     /** 前置校验 */
     validate?: () => boolean;
     /** 前置校验失败回调 */
@@ -169,7 +171,7 @@ export function QuickBindClicker(
     __clickers__?: Map<string, Function>;
   };
   const clickers = (target.__clickers__ ??= new Map());
-  const { alias, thisPtr, clicker, args, validate, onValidationFail } = options;
+  const { alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } = options;
 
   if (clickers.has(alias)) {
     // 自动解绑同名回调
@@ -177,10 +179,14 @@ export function QuickBindClicker(
   }
 
   const onClick = function () {
+    // 前置响应
+    onResponse?.();
+    // 前置校验
     if (validate && !validate()) {
       onValidationFail?.();
       return;
     }
+    // 点击回调
     if (typeof thisPtr === 'object') {
       if (Array.isArray(args)) {
         clicker.apply(thisPtr, args);
@@ -265,6 +271,8 @@ export function QuickBindPressAction(
     duration?: number;
     /** 缩放系数 */
     zoom?: number;
+    /** 前置响应（不论校验结果都会先 clicker 执行） */
+    onResponse?: Clicker;
     /** 前置校验 */
     validate?: () => boolean;
     /** 前置校验失败回调 */
@@ -274,7 +282,8 @@ export function QuickBindPressAction(
   options.zoom ??= 0.98;
   options.duration ??= 0.1;
 
-  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail } = options;
+  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail, onResponse } =
+    options;
   const target = node as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
@@ -295,14 +304,20 @@ export function QuickBindPressAction(
     tween(node).tag(778).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
   };
   const onEnded = function () {
+    // 执行动画
     Tween.stopAllByTag(778);
     tween(node).tag(778).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
 
+    // 前置响应
+    onResponse?.();
+
+    // 前置校验
     if (validate && !validate()) {
       onValidationFail?.();
       return;
     }
 
+    // 点击回调
     if (typeof thisPtr === 'object') {
       if (Array.isArray(args)) {
         clicker.apply(thisPtr, args);
