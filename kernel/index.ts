@@ -103,6 +103,7 @@ export * from './skill/digit';
 export * from './skill/env';
 export * from './skill/filter';
 export * from './skill/grapheme';
+export * from './skill/invoker';
 export * from './skill/json';
 export * from './skill/kindof';
 export * from './skill/layout';
