@@ -4,7 +4,7 @@ import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
 import { QuickBindClicker, QuickUnbindAllClickers, QuickUnbindClicker } from '../../skill/nood';
 import { Gui } from './gui';
-import { CargoGuiURI, GuiApi, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
+import { CargoGuiURI, GuiLayer, GuiSchema, GuiStructSchema } from './gui.typings';
 import { GuiViewApi } from './view.typings';
 
 /** Presenter (MVP:P) */
@@ -53,14 +53,12 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   declare public readonly layer: GuiLayer;
   declare public readonly id: number;
   declare public readonly alias: string;
-  public readonly gui: GuiApi;
 
   public constructor(
     node: Node,
     struct: GuiStructSchema,
     presenter: Constructor<GuiPresenter<GuiView>>,
   ) {
-    this.gui = ioc.resolve(Gui);
     this.root = node;
     this.__struct = struct;
     this._presenter = new presenter(this) as GuiPresenter<this>;
@@ -130,7 +128,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public async close(): Promise<boolean> {
-    const promise = this.gui.close(this);
+    const promise = ioc.resolve(Gui).close(this);
     promise.then(() => this._deinit());
     return promise;
   }
