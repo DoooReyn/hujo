@@ -46,6 +46,8 @@ import {
   Widget,
 } from 'cc';
 
+import { QuickInvoke } from './invoker';
+
 /** UI 组件别名 */
 const uiPropsAlias: Record<string, string> = {
   Button: 'btn',
@@ -187,19 +189,7 @@ export function QuickBindClicker(
       return;
     }
     // 点击回调
-    if (typeof thisPtr === 'object') {
-      if (Array.isArray(args)) {
-        clicker.apply(thisPtr, args);
-      } else {
-        clicker.apply(thisPtr);
-      }
-    } else {
-      if (Array.isArray(args)) {
-        clicker(...args);
-      } else {
-        clicker();
-      }
-    }
+    QuickInvoke(clicker, thisPtr, ...(args ?? []));
   };
   clickers.set(alias, onClick);
   target.on(Button.EventType.CLICK, onClick);
@@ -318,19 +308,7 @@ export function QuickBindPressAction(
     }
 
     // 点击回调
-    if (typeof thisPtr === 'object') {
-      if (Array.isArray(args)) {
-        clicker.apply(thisPtr, args);
-      } else {
-        clicker.apply(thisPtr);
-      }
-    } else {
-      if (Array.isArray(args)) {
-        clicker(...args);
-      } else {
-        clicker();
-      }
-    }
+    QuickInvoke(clicker, thisPtr, ...(args ?? []));
   };
 
   if (clickers.has(`${alias}onStart`)) {
@@ -438,6 +416,7 @@ export function Stateful(
     onInactive?: () => void;
     /** 禁用回调 */
     onDisable?: () => void;
+    /** 回调 this 指向 */
     thisPtr?: unknown;
     /** 前置响应（不论校验结果都会先 clicker 执行） */
     onResponse?: () => void;
@@ -461,16 +440,6 @@ export function Stateful(
   } = options;
   let state: State = initialState ?? 'inactive';
 
-  function call<F extends (...args: any[]) => void>(caller?: F, ...args: Parameters<F>) {
-    if (typeof caller === 'function') {
-      if (typeof thisPtr === 'object') {
-        caller.apply(thisPtr, args);
-      } else {
-        caller(...args);
-      }
-    }
-  }
-
   function getState() {
     return state;
   }
@@ -488,16 +457,16 @@ export function Stateful(
   }
 
   function syncState(curr: State, prev?: State) {
-    call(onStateChange, curr, prev);
+    QuickInvoke(onStateChange, thisPtr, curr, prev);
     switch (state) {
       case 'active':
-        call(onActive);
+        QuickInvoke(onActive, thisPtr);
         break;
       case 'inactive':
-        call(onInactive);
+        QuickInvoke(onInactive, thisPtr);
         break;
       case 'disabled':
-        call(onDisable);
+        QuickInvoke(onDisable, thisPtr);
         break;
     }
   }
@@ -567,16 +536,6 @@ export function Tabbed(
   const head = items[0].index;
   let tabIndex = index ? (mappings[index] ? index : head) : head;
 
-  function call<F extends (...args: any[]) => void>(fn?: F, ...args: Parameters<F>) {
-    if (typeof fn === 'function') {
-      if (typeof thisPtr === 'object') {
-        fn.apply(thisPtr, args);
-      } else {
-        fn(...args);
-      }
-    }
-  }
-
   function getTabIndex() {
     return tabIndex;
   }
@@ -591,7 +550,7 @@ export function Tabbed(
     if (mappings[tab] && !mappings[tab].isState('disabled')) {
       const prev = tabIndex;
       tabIndex = tab;
-      call(onTabChanged, tab, prev);
+      QuickInvoke(onTabChanged, thisPtr, tab, prev);
     }
   }
 
