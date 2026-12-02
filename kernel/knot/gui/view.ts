@@ -130,7 +130,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public async close(): Promise<boolean> {
-    const promise = ioc.resolve(Gui).close(this);
+    const promise = this.gui.close(this);
     promise.then(() => this._deinit());
     return promise;
   }
