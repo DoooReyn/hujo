@@ -76,7 +76,12 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
    * @param code 代码
    */
   public bindClicker(btn: Button | Node, code: string) {
-    QuickBindClicker(btn, code, this._presenter.onClick, this, code);
+    QuickBindClicker(btn, {
+      alias: code,
+      clicker: this._presenter.onClick,
+      thisPtr: this,
+      args: [code],
+    });
   }
 
   /**

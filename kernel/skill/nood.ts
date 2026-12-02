@@ -46,7 +46,8 @@ import {
   Widget,
 } from 'cc';
 
-const MAPPINGS: Record<string, string> = {
+/** UI 组件别名 */
+const uiPropsAlias: Record<string, string> = {
   Button: 'btn',
   Label: 'text',
   RichText: 'rich',
@@ -74,11 +75,12 @@ const MAPPINGS: Record<string, string> = {
   BlockInputEvents: 'blockie',
   EditBox: 'edit',
   Skeleton: 'spine',
-  ArmatureDisplay: 'dragon',
+  ArmatureDisplay: 'loong',
   Sorting2D: 'sorting2d',
   RigidBody2D: 'body2d',
-};
+} as const;
 
+/** UI 组件 */
 export interface UiProps {
   btn: Button;
   text: Label;
@@ -126,7 +128,7 @@ export function GetUiProps(node: Node): Partial<UiProps> {
       const name = js.getClassName(com);
       const dot = name.indexOf('.');
       const key = dot > 0 ? name.slice(dot + 1) : name;
-      const ret = key in MAPPINGS ? MAPPINGS[key] : key.toLowerCase();
+      const ret = key in uiPropsAlias ? uiPropsAlias[key] : key.toLowerCase();
       props[ret] = com;
     }
     Object.defineProperty(node, 'props', { value: props });
@@ -143,38 +145,58 @@ export interface Clicker {
  * 快捷绑定按钮点击回调
  * @tip 同名回调将被覆盖
  * @param btn 按钮
- * @param alias 回调别名
- * @param clicker 点击回调
- * @param thisPtr 内部 this 指向
- * @param args 入参
+ * @param options 配置
  */
 export function QuickBindClicker(
   btn: Button | Node,
-  alias: string,
-  clicker: Clicker,
-  thisPtr: unknown,
-  ...args: any[]
+  options: {
+    /** 回调别名 */
+    alias: string;
+    /** 点击回调 */
+    clicker: Clicker;
+    /** 回调 this 指向 */
+    thisPtr: unknown;
+    /** 入参 */
+    args?: any[];
+    /** 前置校验 */
+    validate?: () => boolean;
+    /** 前置校验失败回调 */
+    onValidationFail?: Function;
+  },
 ) {
   const target = (btn instanceof Button ? btn.node : btn) as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
   };
   const clickers = (target.__clickers__ ??= new Map());
+  const { alias, thisPtr, clicker, args, validate, onValidationFail } = options;
 
   if (clickers.has(alias)) {
     // 自动解绑同名回调
     QuickUnbindClicker(btn, alias);
   }
 
-  const wrapper = function () {
+  const onClick = function () {
+    if (validate && !validate()) {
+      onValidationFail?.();
+      return;
+    }
     if (typeof thisPtr === 'object') {
-      clicker.apply(thisPtr, args);
+      if (Array.isArray(args)) {
+        clicker.apply(thisPtr, args);
+      } else {
+        clicker.apply(thisPtr);
+      }
     } else {
-      clicker(...args);
+      if (Array.isArray(args)) {
+        clicker(...args);
+      } else {
+        clicker();
+      }
     }
   };
-  clickers.set(alias, wrapper);
-  target.on(Button.EventType.CLICK, wrapper);
+  clickers.set(alias, onClick);
+  target.on(Button.EventType.CLICK, onClick);
 
   if (!target.__auto_unbinder__) {
     const unbinder = (target.__auto_unbinder__ = function () {
@@ -235,7 +257,7 @@ export function QuickBindPressAction(
     alias: string;
     /** 点击回调 */
     clicker: Clicker;
-    /** 内部 this 指向 */
+    /** 回调 this 指向 */
     thisPtr: unknown;
     /** 入参 */
     args?: any[];
@@ -243,23 +265,21 @@ export function QuickBindPressAction(
     duration?: number;
     /** 缩放系数 */
     zoom?: number;
+    /** 前置校验 */
+    validate?: () => boolean;
+    /** 前置校验失败回调 */
+    onValidationFail?: Function;
   },
 ) {
   options.zoom ??= 0.98;
   options.duration ??= 0.1;
 
-  const { zoom, duration, alias, thisPtr, clicker, args } = options;
+  const { zoom, duration, alias, thisPtr, clicker, args, validate, onValidationFail } = options;
   const target = node as Node & {
     __auto_unbinder__?: Function;
     __clickers__?: Map<string, Function>;
   };
   const clickers = (target.__clickers__ ??= new Map());
-
-  if (clickers.has(`${alias}onStart`)) {
-    // 自动解绑同名回调
-    QuickUnbindPressAction(node, alias);
-  }
-
   const scaleF = node.getScale();
   const scaleT = node.getScale().multiplyScalar(zoom);
   const onStart = function () {
@@ -277,6 +297,12 @@ export function QuickBindPressAction(
   const onEnded = function () {
     Tween.stopAllByTag(778);
     tween(node).tag(778).to(duration, { scale: scaleF }, { easing: 'smooth' }).start();
+
+    if (validate && !validate()) {
+      onValidationFail?.();
+      return;
+    }
+
     if (typeof thisPtr === 'object') {
       if (Array.isArray(args)) {
         clicker.apply(thisPtr, args);
@@ -291,6 +317,11 @@ export function QuickBindPressAction(
       }
     }
   };
+
+  if (clickers.has(`${alias}onStart`)) {
+    // 自动解绑同名回调
+    QuickUnbindPressAction(node, alias);
+  }
 
   clickers.set(`${alias}#onStart`, onStart);
   clickers.set(`${alias}#onCancel`, onCancel);
