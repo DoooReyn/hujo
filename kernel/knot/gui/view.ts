@@ -1,4 +1,4 @@
-import { js, Button, Component, Constructor, Node } from 'cc';
+import { Button, Component, Constructor, js, Node } from 'cc';
 
 import { ioc } from '../../core/ioc';
 import { journal, JournalLogger } from '../../core/journal';
@@ -77,7 +77,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
     QuickBindClicker(btn, {
       alias: code,
       clicker: this._presenter.onClick,
-      thisPtr: this,
+      thisPtr: this._presenter,
       args: [code],
     });
   }
@@ -111,13 +111,17 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
   }
 
   public build(): void {
-    this._schema ??= this.__buildStruct(this.__struct);
-    this._init();
+    if (!this._schema) {
+      this._schema = this.__buildStruct(this.__struct);
+      this._init();
+    }
   }
 
   protected _init(): void {
     this._presenter.init();
   }
+
+  protected _prepare(args?: any): void {}
 
   protected _deinit(): void {
     this._presenter.deinit();
@@ -125,6 +129,7 @@ export abstract class GuiView<S extends GuiSchema = {}> implements GuiViewApi {
 
   public async open(args?: Record<string, unknown>): Promise<void> {
     this._args = args;
+    this._prepare(args);
   }
 
   public async close(): Promise<boolean> {

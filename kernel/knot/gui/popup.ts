@@ -7,11 +7,12 @@
  * ╚═╝  ╚═╝  ╚═════╝   ╚════╝   ╚═════╝
  * Copyright (c) 2026 archer0423
  *******************************************/
-import { Widget } from 'cc';
+import { tween, Vec3, Widget } from 'cc';
 
 import { GuiLayerApsect } from './aspect';
 import { CargoGuiURI, GuiLayer } from './gui.typings';
 import { GuiPopupApi, GuiPopupOptions } from './popup.typings';
+import { GuiView } from './view';
 import { GuiViewApi } from './view.typings';
 
 /** 非模态弹窗层结点 */
@@ -24,6 +25,28 @@ export class GuiPopup extends GuiLayerApsect<GuiPopupOptions> implements GuiPopu
 
   public override get layer(): GuiLayer {
     return GuiLayer.Popup;
+  }
+
+  public onEnter(view: GuiView): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const root = view.root;
+      root.setScale(0.8, 0.8, 1);
+      tween(root)
+        .to(0.25, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'backOut' })
+        .call(() => resolve())
+        .start();
+    });
+  }
+
+  public onExit(view: GuiView): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const root = view.root;
+      root.setScale(1.0, 1.0, 1);
+      tween(root)
+        .to(0.25, { scale: new Vec3(0.8, 0.8, 1) }, { easing: 'backIn' })
+        .call(() => resolve())
+        .start();
+    });
   }
 
   public override async preOpen(uri: CargoGuiURI): Promise<boolean> {

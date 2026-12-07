@@ -9,18 +9,16 @@
  *******************************************/
 
 import {
-  dragonBones,
-  js,
-  sp,
-  tween,
   AudioSource,
   BlockInputEvents,
   Button,
   Camera,
   Canvas,
   Component,
+  dragonBones,
   EditBox,
   Graphics,
+  js,
   Label,
   Layout,
   Mask,
@@ -34,11 +32,13 @@ import {
   ScrollView,
   Slider,
   Sorting2D,
+  sp,
   Sprite,
   TiledMap,
   TiledTile,
   Toggle,
   ToggleContainer,
+  tween,
   Tween,
   UITransform,
   VideoPlayer,
@@ -395,37 +395,41 @@ export interface StatefulWrapper {
   index: number;
 }
 
+/** 状态化按钮配置 */
+export interface StatefulOptions {
+  /** 索引 */
+  index: number;
+  /** 按钮类型 */
+  style: 'radio' | 'checkbox';
+  /** 初始状态 */
+  initialState?: State;
+  /** 状态切换回调 */
+  onStateChange?: (curr: State, prev?: State) => void;
+  /** 激活回调 */
+  onActive?: () => void;
+  /** 失活回调 */
+  onInactive?: () => void;
+  /** 禁用回调 */
+  onDisable?: () => void;
+  /** 回调 this 指向 */
+  thisPtr?: unknown;
+  /** 前置响应（不论校验结果都会先 clicker 执行） */
+  onResponse?: () => void;
+  /** 后置响应 */
+  onPostResponse?: () => void;
+  /** 前置校验 */
+  validate?: () => boolean;
+  /** 前置校验失败回调 */
+  onValidationFail?: Function;
+}
+
 /**
  * 状态化按钮
  * @param node 节点
  * @param options 配置
  * @returns
  */
-export function Stateful(
-  node: Node,
-  options: {
-    /** 索引 */
-    index: number;
-    /** 初始状态 */
-    initialState?: State;
-    /** 状态切换回调 */
-    onStateChange?: (curr: State, prev?: State) => void;
-    /** 激活回调 */
-    onActive?: () => void;
-    /** 失活回调 */
-    onInactive?: () => void;
-    /** 禁用回调 */
-    onDisable?: () => void;
-    /** 回调 this 指向 */
-    thisPtr?: unknown;
-    /** 前置响应（不论校验结果都会先 clicker 执行） */
-    onResponse?: () => void;
-    /** 前置校验 */
-    validate?: () => boolean;
-    /** 前置校验失败回调 */
-    onValidationFail?: Function;
-  },
-): StatefulWrapper {
+export function Stateful(node: Node, options: StatefulOptions): StatefulWrapper {
   const {
     index,
     thisPtr,
@@ -435,8 +439,10 @@ export function Stateful(
     onInactive,
     onDisable,
     onResponse,
+    onPostResponse,
     validate,
     onValidationFail,
+    style,
   } = options;
   let state: State = initialState ?? 'inactive';
 
@@ -449,7 +455,9 @@ export function Stateful(
       const prev = state;
       state = s;
       syncState(s, prev);
+      return true;
     }
+    return false;
   }
 
   function isState(s: State) {
@@ -475,12 +483,12 @@ export function Stateful(
     switch (state) {
       case 'active':
         setState('inactive');
-        break;
+        return true;
       case 'inactive':
         setState('active');
-        break;
+        return true;
       case 'disabled':
-        break;
+        return false;
     }
   }
 
@@ -488,9 +496,26 @@ export function Stateful(
     QuickUnbindClicker(node, 'stateful');
   }
 
+  function onClick() {
+    if (isState('disabled')) {
+      return;
+    }
+
+    if (style === 'radio') {
+      // 已经选中时，不会再选中
+      if (isState('active')) {
+        return;
+      }
+    }
+
+    if (nextState()) {
+      onPostResponse?.();
+    }
+  }
+
   QuickBindPressAction(node, {
     alias: 'stateful',
-    clicker: nextState,
+    clicker: onClick,
     thisPtr: undefined,
     onResponse,
     validate,
@@ -502,30 +527,37 @@ export function Stateful(
   return { getState, setState, nextState, removeState, isState, index };
 }
 
+/** 标签页配置 */
+export interface TabbedOptions {
+  /** 激活的标签页 */
+  index: number;
+  thisPtr?: unknown;
+  onTabChanged: (curr: number, prev?: number) => void;
+}
+
+/** 标签页接口 */
+export interface TabbedWrapper {
+  /** 获取当前标签页索引 */
+  getTabIndex: () => number;
+  /** 设置当前标签页索引 */
+  setTabIndex: (tab: number, force?: boolean) => void;
+}
+
 /**
  * 标签页
  * @param items
  * @param options
  * @returns
  */
-export function Tabbed(
-  items: StatefulWrapper[],
-  options: {
-    /** 激活的标签页 */
-    index: number;
-    thisPtr?: unknown;
-    onTabChanged: (curr: number, prev?: number) => void;
-  },
-) {
+export function Tabbed(items: StatefulWrapper[], options: TabbedOptions): TabbedWrapper {
   if (items.length === 0) {
     throw '不存在标签页';
   }
 
-  const mappings: Record<number, StatefulWrapper> = items.reduce(
-    (acc, curr) => (acc[curr.index] = curr),
-    Object.create(null),
-  );
-
+  const mappings: Record<number, StatefulWrapper> = items.reduce((acc, curr) => {
+    acc[curr.index] = curr;
+    return acc;
+  }, Object.create(null));
   const tabs = items.map((v) => v.index);
   const compact = new Set(tabs).size;
   if (compact < items.length) {
@@ -540,9 +572,13 @@ export function Tabbed(
     return tabIndex;
   }
 
-  function setTabIndex(tab: number) {
-    if (tabIndex !== tab) {
+  function setTabIndex(tab: number, force?: boolean) {
+    if (force) {
       changeTab(tab);
+    } else {
+      if (tabIndex !== tab) {
+        changeTab(tab);
+      }
     }
   }
 
@@ -550,11 +586,12 @@ export function Tabbed(
     if (mappings[tab] && !mappings[tab].isState('disabled')) {
       const prev = tabIndex;
       tabIndex = tab;
+      for (const item of items) {
+        item.setState(item.index === tab ? 'active' : 'inactive');
+      }
       QuickInvoke(onTabChanged, thisPtr, tab, prev);
     }
   }
-
-  changeTab(tabIndex);
 
   return { getTabIndex, setTabIndex };
 }
